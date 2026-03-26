@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Workflow Diagram Builder v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f5;--surface:#fff;--surface2:#f7f8fa;--surface3:#edf0f5;
+  --border:#dde1e7;--border2:#c8cdd6;--border3:#b0b8c8;
+  --text:#1a1d23;--text2:#5a6070;--text3:#8b92a0;--text4:#bcc2cc;
+  --accent:#1a6ef5;--accent2:#0d56d4;--accent3:#eef3fe;
+  --danger:#e5373a;--danger-bg:#fef2f2;--danger-border:#fca5a5;
+  --success:#18a34a;--success-bg:#f0fdf4;--success-border:#86efac;
+  --dec-text:#78350f;--dec-bg:#fef9c3;--dec-border:#d97706;
+  --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-border:#a78bfa;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 16px rgba(0,0,0,.10),0 2px 6px rgba(0,0,0,.06);
+  --shadow-lg:0 10px 36px rgba(0,0,0,.13),0 4px 12px rgba(0,0,0,.08);
+  --radius:6px;--radius-md:8px;--radius-lg:12px;
+  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+#root{height:100%;display:flex;flex-direction:column}
+
+/* ─ HEADER ─ */
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;height:52px;gap:10px;flex-shrink:0;box-shadow:var(--shadow);z-index:20}
+.hdr-icon{width:28px;height:28px;background:linear-gradient(135deg,#1a6ef5,#7c3aed);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(26,110,245,.28)}
+.hdr-logo{font-weight:600;font-size:14.5px;letter-spacing:-.3px;color:var(--text);white-space:nowrap}
+.hdr-sep{width:1px;height:20px;background:var(--border);flex-shrink:0}
+.hdr-process-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.hdr-process-label{font-size:11px;font-weight:600;color:var(--text3);white-space:nowrap;text-transform:uppercase;letter-spacing:.4px}
+.hdr-process-input{flex:1;min-width:120px;max-width:320px;font-family:var(--font);font-size:13px;font-weight:500;color:var(--text);background:transparent;border:1px solid transparent;border-radius:5px;padding:4px 8px;outline:none;transition:all .12s}
+.hdr-process-input:hover{border-color:var(--border2)}
+.hdr-process-input:focus{border-color:var(--accent);background:var(--accent3)}
+.hdr-process-input::placeholder{color:var(--text4);font-weight:400}
+.hdr-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.3px;background:linear-gradient(135deg,#eef3fe,#f5f3ff);color:var(--purple);border:1px solid var(--purple-border);white-space:nowrap}
+
+/* ─ TABS ─ */
+.tabs-bar{background:var(--surface);border-bottom:2px solid var(--border);padding:0 20px;display:flex;align-items:flex-end;flex-shrink:0}
+.tab-btn{padding:11px 16px;font-family:var(--font);font-size:12.5px;font-weight:500;background:none;border:none;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s,border-color .15s;display:flex;align-items:center;gap:6px}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-badge{background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:3px;font-weight:600;line-height:1.4}
+.tab-badge-green{background:#16a34a}
+
+/* ─ TOOLBAR ─ */
+.toolbar{background:var(--surface2);border-bottom:1px solid var(--border);padding:7px 16px;display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;font-family:var(--font);font-size:12px;font-weight:500;border-radius:var(--radius);border:1px solid transparent;cursor:pointer;transition:all .12s;white-space:nowrap;line-height:1}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover:not(:disabled){background:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border2)}
+.btn-ghost:hover:not(:disabled){background:var(--border);color:var(--text)}
+.btn-danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+.btn-danger:hover:not(:disabled){background:var(--danger-bg)}
+.tb-sep{width:1px;height:20px;background:var(--border2);margin:0 1px;flex-shrink:0}
+.tb-space{flex:1}
+
+/* toggle group (reused for dtype, style, fontsize) */
+.tog{display:flex;border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+.tog-btn{padding:4px 11px;font-size:11.5px;font-weight:500;background:transparent;border:none;cursor:pointer;color:var(--text2);font-family:var(--font);transition:all .12s;border-right:1px solid var(--border2);white-space:nowrap}
+.tog-btn:last-child{border-right:none}
+.tog-btn.active{background:var(--accent);color:#fff}
+.tog-btn.active-bw{background:#1e293b;color:#fff}
+.tog-btn.active-minimal{background:#64748b;color:#fff}
+.tog-btn:hover:not(.active):not(.active-bw):not(.active-minimal){background:var(--surface3);color:var(--text)}
+.tb-label{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+
+/* ─ LAYOUT ─ */
+.content{flex:1;overflow:hidden;position:relative}
+.tab-panel{display:none;height:100%;overflow:auto;flex-direction:column}
+.tab-panel.active{display:flex}
+
+/* ─ TABLE ─ */
+.tbl-outer{padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.tbl-scroll{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);overflow:auto;box-shadow:var(--shadow);flex:1}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--surface3);padding:7px 8px;text-align:left;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;border-right:1px solid var(--border)}
+thead th:last-child{border-right:none}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#f9fafc}
+tbody tr.row-dec{background:rgba(254,249,195,.35)}
+tbody tr.row-dec:hover{background:rgba(254,249,195,.65)}
+tbody tr.row-err{background:var(--danger-bg)}
+td{padding:3px 5px;border-right:1px solid var(--border);vertical-align:middle}
+td:last-child{border-right:none}
+.ci{width:100%;font-family:var(--mono);font-size:11.5px;padding:3px 6px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--text);outline:none;transition:all .1s}
+.ci:focus{border-color:var(--accent);background:var(--accent3)}
+.ci:disabled{opacity:.4;cursor:default;background:var(--surface3)}
+.ci.ci-err{border-color:var(--danger)!important;background:var(--danger-bg)}
+.cs{font-family:var(--font);font-size:12px;padding:3px 6px;border:1px solid var(--border2);border-radius:4px;background:var(--surface);color:var(--text);outline:none;cursor:pointer;width:100%;transition:border-color .1s}
+.cs:focus{border-color:var(--accent)}
+.cs-dec{border-color:var(--dec-border)!important;background:var(--dec-bg)!important;color:var(--dec-text)!important;font-weight:600}
+/* Decision cell */
+.dc-wrap{display:flex;flex-direction:column;gap:3px}
+.dc-row{position:relative}
+.dc-ta{width:100%;font-family:var(--mono);font-size:11px;padding:4px 22px 4px 6px;border:1px solid var(--dec-border);border-radius:4px;background:var(--dec-bg);color:var(--dec-text);outline:none;resize:none;overflow:hidden;line-height:1.4;min-height:28px;transition:all .12s}
+.dc-ta:focus{border-color:var(--purple);background:var(--purple-bg);color:var(--purple)}
+.dc-ta.dc-err{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.dc-disabled{padding:4px 6px;border:1px solid var(--border);border-radius:4px;background:var(--surface3);color:var(--text4);font-size:11px;font-family:var(--font);font-style:italic}
+.dc-help{position:absolute;right:4px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--dec-border);border:none;cursor:pointer;color:var(--dec-text);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .12s;line-height:1}
+.dc-help:hover{background:var(--dec-text);color:#fff}
+.pills{display:flex;flex-wrap:wrap;gap:3px}
+.pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:500;white-space:nowrap;line-height:1.5}
+.del-btn{width:21px;height:21px;display:flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:4px;cursor:pointer;color:var(--text3);font-size:13px;transition:all .12s;flex-shrink:0}
+.del-btn:hover{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
+.row-num{color:var(--text3);font-size:11px;font-family:var(--mono);text-align:center;min-width:26px}
+.banner{padding:8px 12px;border-radius:var(--radius);font-size:12px;display:flex;align-items:flex-start;gap:8px;flex-shrink:0}
+.b-err{background:var(--danger-bg);border:1px solid var(--danger-border);color:#991b1b}
+.b-ok{background:var(--success-bg);border:1px solid var(--success-border);color:#166534}
+.b-list{margin:3px 0 0 14px}.b-list li{margin-bottom:2px}
+.tbl-footer{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.th-wrap{display:flex;align-items:center;gap:3px}
+.th-i{width:13px;height:13px;border-radius:50%;background:var(--border2);color:var(--text3);font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:help;transition:all .1s;flex-shrink:0}
+.th-i:hover{background:var(--accent);color:#fff}
+.th-tag{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;background:var(--dec-bg);color:var(--dec-text);border:1px solid var(--dec-border);white-space:nowrap}
+
+/* ─ DIAGRAM ─ */
+.diag-panel{height:100%;display:flex;flex-direction:column}
+.canvas-wrap{flex:1;overflow:hidden;position:relative;background:linear-gradient(rgba(190,205,225,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(190,205,225,.2) 1px,transparent 1px);background-size:24px 24px;background-color:#e8ecf4}
+.canvas-wrap.bw-bg{background-color:#f5f5f5;background-image:linear-gradient(rgba(180,180,180,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(180,180,180,.2) 1px,transparent 1px)}
+.canvas-wrap.minimal-bg{background-color:#fafafa;background-image:none}
+.diag-mover{position:absolute;top:0;left:0;cursor:grab;user-select:none;transform-origin:0 0}
+.diag-mover:active{cursor:grabbing}
+.empty-st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:12px;pointer-events:none}
+.empty-st svg{opacity:.35}
+.empty-st p{font-size:14px;font-weight:600;color:var(--text2)}
+.empty-st span{font-size:12px}
+.ctrl-panel{position:absolute;bottom:16px;right:16px;display:flex;flex-direction:column;gap:4px;z-index:5}
+.ctrl-btn{width:29px;height:29px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:var(--text2);box-shadow:var(--shadow);transition:all .12s}
+.ctrl-btn:hover{background:var(--border);color:var(--text)}
+.zoom-info{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);border:1px solid var(--border);padding:3px 11px;border-radius:20px;font-size:11px;color:var(--text2);pointer-events:none;font-family:var(--mono);box-shadow:var(--shadow)}
+.legend-box{position:absolute;top:12px;left:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;box-shadow:var(--shadow);font-size:11px;min-width:142px;z-index:5;max-height:calc(100vh - 210px);overflow:auto}
+.leg-title{font-weight:700;color:var(--text2);margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px;font-size:10px}
+.leg-item{display:flex;align-items:center;gap:6px;margin-bottom:5px;color:var(--text2)}
+.leg-sep{height:1px;background:var(--border);margin:5px 0}
+
+/* ─ MODAL ─ */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:24px;max-width:580px;width:92%;max-height:88vh;display:flex;flex-direction:column}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:8px}
+.modal-scroll{overflow-y:auto;flex:1;padding-right:2px}
+.modal p{font-size:12.5px;color:var(--text2);margin-bottom:12px;line-height:1.6}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-shrink:0}
+.json-ta{width:100%;min-height:120px;max-height:260px;font-family:var(--mono);font-size:11px;line-height:1.5;padding:8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--surface2);color:var(--text);resize:vertical;outline:none}
+.json-ta:focus{border-color:var(--accent)}
+.code-sample{background:var(--surface3);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 11px;font-family:var(--mono);font-size:11px;color:var(--dec-text);margin:7px 0;line-height:1.7;white-space:pre-wrap}
+.help-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:7px 0 12px}
+.help-tbl th{background:var(--surface3);padding:6px 9px;text-align:left;font-weight:600;border:1px solid var(--border)}
+.help-tbl td{padding:6px 9px;border:1px solid var(--border);font-family:var(--mono);font-size:11px}
+.help-tbl tr:nth-child(even) td{background:var(--surface2)}
+
+/* ─ TOAST ─ */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:9px 18px;border-radius:var(--radius-md);font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);z-index:300;animation:t-in .2s ease;display:flex;align-items:center;gap:8px}
+@keyframes t-in{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border3)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<input type="file" id="csvFile" accept=".csv" style="display:none"/>
+<input type="file" id="jsonFile" accept=".json" style="display:none"/>
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+/* ════════════════════════════════════════════════════
+   CONSTANTS & THEME PALETTES
+════════════════════════════════════════════════════ */
+const NODE_TYPES = ['Start','Process','Decision','End'];
+
+// Colour palette per style mode
+const PALETTES = {
+  color: {
+    Start:    {fill:'#dbeafe',stroke:'#2563eb',text:'#1e3a8a',rx:'half'},
+    End:      {fill:'#dcfce7',stroke:'#16a34a',text:'#14532d',rx:'half'},
+    Process:  {fill:'#ffffff',stroke:'#64748b',text:'#1e293b',rx:4},
+    Decision: {fill:'#fef9c3',stroke:'#d97706',text:'#78350f',rx:0},
+    laneColors: ['#f8fafc','#f0fdf4','#fefce8','#faf5ff','#fff7ed','#eff6ff'],
+    laneStrokes:['#cbd5e1','#86efac','#fde68a','#c4b5fd','#fed7aa','#bfdbfe'],
+    shadow: true, edgeNorm:'#64748b',
+  },
+  bw: {
+    Start:    {fill:'#ffffff',stroke:'#000000',text:'#000000',rx:'half'},
+    End:      {fill:'#e5e5e5',stroke:'#000000',text:'#000000',rx:'half'},
+    Process:  {fill:'#ffffff',stroke:'#000000',text:'#000000',rx:3},
+    Decision: {fill:'#f0f0f0',stroke:'#000000',text:'#000000',rx:0},
+    laneColors: Array(8).fill('#ffffff'),
+    laneStrokes:Array(8).fill('#888888'),
+    shadow: false, edgeNorm:'#000000',
+  },
+  minimal: {
+    Start:    {fill:'#f0f9ff',stroke:'#7dd3fc',text:'#0c4a6e',rx:'half'},
+    End:      {fill:'#f0fdf4',stroke:'#86efac',text:'#14532d',rx:'half'},
+    Process:  {fill:'#fafafa',stroke:'#cbd5e1',text:'#334155',rx:4},
+    Decision: {fill:'#fefce8',stroke:'#fde047',text:'#713f12',rx:0},
+    laneColors: Array(8).fill('#fafafa'),
+    laneStrokes:Array(8).fill('#e2e8f0'),
+    shadow: false, edgeNorm:'#94a3b8',
+  },
+};
+
+// Branch colours per mode
+const BRANCH_SETS = {
+  color:  ['#2563eb','#16a34a','#d97706','#7c3aed','#db2777','#0891b2','#ea580c','#65a30d'],
+  bw:     Array(8).fill('#000000'),
+  minimal:['#60a5fa','#4ade80','#facc15','#c084fc','#f472b6','#22d3ee','#fb923c','#84cc16'],
+};
+
+// Font size configs
+const FONT_SIZES = {
+  sm:  { nodeMain:9,  nodeId:7,  edgeLabel:8,  wrapMax:22, nodeW:140, nodeH:48, hgap:90,  vgap:56  },
+  md:  { nodeMain:11, nodeId:8,  edgeLabel:9,  wrapMax:19, nodeW:152, nodeH:56, hgap:110, vgap:68  },
+  lg:  { nodeMain:13, nodeId:9,  edgeLabel:10, wrapMax:16, nodeW:174, nodeH:66, hgap:130, vgap:80  },
+  xl:  { nodeMain:15, nodeId:10, edgeLabel:11, wrapMax:13, nodeW:196, nodeH:76, hgap:150, vgap:94  },
+};
+
+const SAMPLE = [
+  {id:'S1',actor:'Customer',  name:'Submit Request',   desc:'Customer fills out the online service request form.',type:'Start',   next:'S2',decision:''},
+  {id:'S2',actor:'System',    name:'Validate Form',    desc:'System checks required fields and format.',         type:'Decision',next:'',  decision:'Valid: S3 | Invalid: S1'},
+  {id:'S3',actor:'Checker A', name:'Review Case',      desc:'Checker A reviews submitted details.',              type:'Process', next:'S4',decision:''},
+  {id:'S4',actor:'Checker A', name:'Initial Decision', desc:'Checker A makes first-level assessment.',           type:'Decision',next:'',  decision:'Approve: S5 | Rework: S3 | Escalate: S6'},
+  {id:'S5',actor:'Manager',   name:'Final Approval',   desc:'Manager grants final approval.',                    type:'Process', next:'S7',decision:''},
+  {id:'S6',actor:'Manager',   name:'Manager Review',   desc:'Manager reviews escalated case.',                   type:'Decision',next:'',  decision:'Approve: S5 | Reject: S8'},
+  {id:'S7',actor:'System',    name:'Send Approval',    desc:'Automated approval notification sent.',             type:'Process', next:'S9',decision:''},
+  {id:'S8',actor:'System',    name:'Send Rejection',   desc:'Rejection email with reason sent.',                 type:'Process', next:'S9',decision:''},
+  {id:'S9',actor:'Customer',  name:'Process Complete', desc:'Workflow ends. Customer notified of outcome.',      type:'End',     next:'',  decision:''},
+];
+
+const emptyRow = () => ({id:'',actor:'',name:'',desc:'',type:'Process',next:'',decision:''});
+
+/* ════════════════════════════════════════════════════
+   DECISION PARSER
+════════════════════════════════════════════════════ */
+function parseDecision(str) {
+  if (!str?.trim()) return [];
+  return str.trim()
+    .replace(/\r\n|\r/g,'\n').replace(/[|;]/g,'\n')
+    .split('\n').map(l=>l.trim()).filter(Boolean)
+    .map(line => {
+      const m = line.match(/^(.+?)\s*(?::|→|->)\s*([A-Za-z0-9_\-]+)\s*$/);
+      if (m) {
+        let lbl = m[1].trim()
+          .replace(/^[Ii]f\s+.+?\s+(approves?|rejects?|escalates?|selects?|accepts?)\s*$/i,
+            (_,v)=>v.charAt(0).toUpperCase()+v.slice(1))
+          .replace(/^[Ii]f\s+/i,'').trim();
+        return { label:lbl, targetId:m[2].trim() };
+      }
+      return null;
+    }).filter(Boolean);
+}
+
+/* ════════════════════════════════════════════════════
+   VALIDATION
+════════════════════════════════════════════════════ */
+function validate(rows) {
+  const errs=[], ids=rows.map(r=>r.id.trim()).filter(Boolean), idSet=new Set(ids), seen=new Set();
+  rows.forEach((row,i)=>{
+    const L=`Row ${i+1}`;
+    if(!row.id.trim())    errs.push(`${L}: Step ID required.`);
+    if(!row.name.trim())  errs.push(`${L}: Workstep Name required.`);
+    if(!row.actor.trim()) errs.push(`${L}: Actor required.`);
+  });
+  ids.forEach(id=>{ if(seen.has(id)) errs.push(`Duplicate Step ID: "${id}"`); seen.add(id); });
+  rows.forEach((row,i)=>{
+    const L=`Row ${i+1} (${row.id||'?'})`;
+    if(row.type==='Decision'){
+      if(!row.decision?.trim()) errs.push(`${L}: Decision node requires Decision column. Format: "Label: StepID | Label: StepID".`);
+      else {
+        const b=parseDecision(row.decision);
+        if(!b.length) errs.push(`${L}: Decision text could not be parsed.`);
+        else b.forEach(br=>{ if(!idSet.has(br.targetId)) errs.push(`${L}: Branch "${br.label}" → "${br.targetId}" not found.`); });
+      }
+    } else if(row.next && !idSet.has(row.next.trim())) {
+      errs.push(`${L}: Next Step "${row.next}" not found.`);
+    }
+  });
+  return errs;
+}
+
+/* ════════════════════════════════════════════════════
+   EDGE BUILDER
+════════════════════════════════════════════════════ */
+function buildEdges(rows) {
+  const rowMap=Object.fromEntries(rows.map(r=>[r.id,r]));
+  const edges=[];
+  rows.forEach(row=>{
+    if(row.type==='Decision'){
+      const branches=parseDecision(row.decision);
+      branches.forEach((b,idx)=>{
+        if(rowMap[b.targetId])
+          edges.push({from:row.id,to:b.targetId,label:b.label,branchIdx:idx,totalBranches:branches.length,isDecision:true});
+      });
+    } else if(row.next && rowMap[row.next]) {
+      edges.push({from:row.id,to:row.next,label:'',branchIdx:0,totalBranches:1,isDecision:false});
+    }
+  });
+  return edges;
+}
+
+/* ════════════════════════════════════════════════════
+   BFS LEVELS
+════════════════════════════════════════════════════ */
+function bfsLevels(rows) {
+  const rowMap=Object.fromEntries(rows.map(r=>[r.id,r]));
+  const levels={};
+  const starts=rows.filter(r=>r.type==='Start');
+  const queue=(starts.length?starts:rows.slice(0,1)).map(r=>({id:r.id,lvl:0}));
+  const vis=new Set();
+  while(queue.length){
+    const {id,lvl}=queue.shift(); if(vis.has(id))continue;
+    vis.add(id); levels[id]=Math.max(levels[id]??0,lvl);
+    const row=rowMap[id]; if(!row)continue;
+    if(row.type==='Decision') parseDecision(row.decision).forEach(b=>{ if(rowMap[b.targetId]) queue.push({id:b.targetId,lvl:lvl+1}); });
+    else if(row.next&&rowMap[row.next]) queue.push({id:row.next,lvl:lvl+1});
+  }
+  rows.forEach(r=>{ if(!(r.id in levels)) levels[r.id]=Object.keys(levels).length; });
+  return levels;
+}
+
+/* ════════════════════════════════════════════════════
+   FLOWCHART LAYOUT  (font-size aware)
+════════════════════════════════════════════════════ */
+function flowLayout(rows, fs) {
+  if(!rows.length) return {nodes:[],edges:[]};
+  const {nodeW:NW,nodeH:NH,hgap:HG,vgap:VG}=fs;
+  const rowMap=Object.fromEntries(rows.map(r=>[r.id,r]));
+  const levels=bfsLevels(rows);
+  const byLvl={};
+  Object.entries(levels).forEach(([id,lvl])=>{ (byLvl[lvl]=byLvl[lvl]||[]).push(id); });
+  const nodes=[];
+  Object.entries(byLvl).forEach(([lvl,ids])=>{
+    const x=50+Number(lvl)*(NW+HG);
+    ids.forEach((id,i)=>{
+      const row=rowMap[id]; if(!row)return;
+      nodes.push({id,type:row.type,label:row.name,actor:row.actor,desc:row.desc,decision:row.decision,x,y:50+i*(NH+VG),w:NW,h:NH});
+    });
+  });
+  return {nodes,edges:buildEdges(rows)};
+}
+
+/* ════════════════════════════════════════════════════
+   SWIMLANE LAYOUT (font-size aware)
+════════════════════════════════════════════════════ */
+const LHW=120, LPad=26;
+
+function swimLayout(rows, fs) {
+  if(!rows.length) return {nodes:[],edges:[],lanes:[]};
+  const {nodeW:NW,nodeH:NH,hgap:HG,vgap:VG}=fs;
+  const rowMap=Object.fromEntries(rows.map(r=>[r.id,r]));
+  const actors=[]; const seen=new Set();
+  rows.forEach(r=>{ if(r.actor&&!seen.has(r.actor)){actors.push(r.actor);seen.add(r.actor);} });
+  const levels=bfsLevels(rows);
+  const maxLvl=Math.max(0,...Object.values(levels));
+  let cx=LHW+28; const colX={};
+  for(let l=0;l<=maxLvl;l++){colX[l]=cx;cx+=NW+HG;}
+  const LANE_H=NH+LPad*2+20;
+  const laneY={}; actors.forEach((a,i)=>{laneY[a]=50+i*LANE_H;});
+  const slotCount={};
+  const nodes=[];
+  rows.forEach(row=>{
+    const lvl=levels[row.id]??0, actor=row.actor||'Unknown';
+    if(!slotCount[actor]) slotCount[actor]={};
+    slotCount[actor][lvl]=(slotCount[actor][lvl]??0)+1;
+    nodes.push({id:row.id,type:row.type,label:row.name,actor,desc:row.desc,decision:row.decision,x:colX[lvl]??(LHW+28),y:(laneY[actor]??50)+LPad,w:NW,h:NH});
+  });
+  const laneH={};
+  actors.forEach(a=>{laneH[a]=LANE_H;});
+  Object.entries(slotCount).forEach(([actor,lvlMap])=>{
+    const ms=Math.max(...Object.values(lvlMap));
+    laneH[actor]=Math.max(LANE_H,LPad*2+ms*NH+(ms-1)*20+20);
+  });
+  let runY=50; const laneYF={};
+  actors.forEach(a=>{laneYF[a]=runY;runY+=laneH[a];});
+  const placed={};
+  nodes.forEach(n=>{const k=`${n.actor}:${levels[n.id]??0}`;(placed[k]=placed[k]||[]).push(n);});
+  Object.values(placed).forEach(grp=>{ grp.forEach((n,i)=>{n.y=(laneYF[n.actor]??50)+LPad+i*(NH+16);}); });
+  const lanes=actors.map(a=>({actor:a,y:laneYF[a]??50,h:laneH[a]??LANE_H}));
+  return {nodes,edges:buildEdges(rows),lanes,totalW:cx+40};
+}
+
+/* ════════════════════════════════════════════════════
+   SVG UTILITIES
+════════════════════════════════════════════════════ */
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function wrapText(text,max){
+  const words=text.split(' '),lines=[];let cur='';
+  words.forEach(w=>{if((cur+' '+w).trim().length>max){lines.push(cur.trim());cur=w;}else cur=(cur+' '+w).trim();});
+  if(cur)lines.push(cur.trim());
+  return lines.slice(0,3);
+}
+
+/* ════════════════════════════════════════════════════
+   SHAPE RENDERER  (style + font-size aware)
+════════════════════════════════════════════════════ */
+function svgShape(n, pal) {
+  const {x,y,w,h,type}=n;
+  const col=pal[type]||pal.Process;
+  const filterAttr=pal.shadow?'filter="url(#ds)"':'';
+  if(type==='Decision'){
+    const DX=14, cx=x+w/2, cy=y+h/2;
+    const pts=`${cx},${y} ${x+w+DX},${cy} ${cx},${y+h} ${x-DX},${cy}`;
+    return `<polygon points="${pts}" fill="${col.fill}" stroke="${col.stroke}" stroke-width="1.5" ${filterAttr}/>`;
+  }
+  const rx=col.rx==='half'?h/2:col.rx;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${col.fill}" stroke="${col.stroke}" stroke-width="1.5" ${filterAttr}/>`;
+}
+
+function svgLabel(n, pal, fs) {
+  const {x,y,w,h,type,label,id}=n;
+  const col=pal[type]||pal.Process;
+  const lines=wrapText(label,fs.wrapMax);
+  const lh=fs.nodeMain+2, total=lines.length*lh;
+  const sy=y+(h-total)/2+fs.nodeMain-2;
+  const spans=lines.map((l,i)=>`<tspan x="${x+w/2}" dy="${i===0?0:lh}">${esc(l)}</tspan>`).join('');
+  return `
+    <text x="${x+w/2}" y="${sy}" text-anchor="middle" font-family="IBM Plex Sans,Arial,sans-serif" font-size="${fs.nodeMain}" font-weight="500" fill="${col.text}">${spans}</text>
+    <text x="${x+4}" y="${y+h-3}" font-family="IBM Plex Mono,monospace" font-size="${fs.nodeId}" fill="${col.stroke}" opacity=".75">${esc(id)}</text>`;
+}
+
+/* ════════════════════════════════════════════════════
+   SMART DECISION PORT ASSIGNMENT
+   Distributes branches across Top / Right / Bottom / Left
+   ports of the diamond to avoid clutter.
+════════════════════════════════════════════════════ */
+const PORTS=['right','bottom','left','top'];
+
+function getDecisionPort(n, portName) {
+  const cx=n.x+n.w/2, cy=n.y+n.h/2, DX=14;
+  switch(portName){
+    case 'top':    return {x:cx,     y:n.y};
+    case 'bottom': return {x:cx,     y:n.y+n.h};
+    case 'right':  return {x:n.x+n.w+DX, y:cy};
+    case 'left':   return {x:n.x-DX, y:cy};
+    default:       return {x:cx,     y:n.y+n.h};
+  }
+}
+
+function getNodeEntry(tn, fromPort) {
+  const cx=tn.x+tn.w/2, cy=tn.y+tn.h/2, DX=(tn.type==='Decision'?14:0);
+  // Pick entry side opposing the from-port or based on geometry
+  switch(fromPort){
+    case 'right':  return {x:tn.x-DX,      y:cy};
+    case 'left':   return {x:tn.x+tn.w+DX, y:cy};
+    case 'top':    return {x:cx,            y:tn.y+tn.h};
+    case 'bottom': return {x:cx,            y:tn.y};
+    default:       return {x:cx,            y:tn.y};
+  }
+}
+
+// For non-decision (normal) nodes: pick best orthogonal port pair
+function routeNormal(fn, tn) {
+  const fx=fn.x+fn.w/2, fy=fn.y+fn.h/2;
+  const tx=tn.x+tn.w/2, ty=tn.y+tn.h/2;
+  const dx=tx-fx, dy=ty-fy;
+  let x1,y1,x2,y2;
+  if(Math.abs(dx)>=Math.abs(dy)){
+    if(dx>0){x1=fn.x+fn.w;y1=fy;x2=tn.x;y2=ty;}
+    else{x1=fn.x;y1=fy;x2=tn.x+tn.w;y2=ty;}
+  }else{
+    if(dy>0){x1=fx;y1=fn.y+fn.h;x2=tx;y2=tn.y;}
+    else{x1=fx;y1=fn.y;x2=tx;y2=tn.y+tn.h;}
+  }
+  const mx=(x1+x2)/2, my=(y1+y2)/2;
+  const d=Math.abs(dx)>=Math.abs(dy)?`M${x1} ${y1} H${mx} V${y2} H${x2}`:`M${x1} ${y1} V${my} H${x2} V${y2}`;
+  return {d,mx,my};
+}
+
+// Route a decision branch using assigned port
+function routeDecisionBranch(fn, tn, portName) {
+  const p1=getDecisionPort(fn,portName);
+  const cx_to=tn.x+tn.w/2, cy_to=tn.y+tn.h/2;
+  const DX_to=tn.type==='Decision'?14:0;
+  // Choose entry side of target based on geometry relative to port
+  let x2,y2;
+  const dx=cx_to-p1.x, dy=cy_to-p1.y;
+  if(portName==='right'){x2=tn.x-DX_to;y2=cy_to;}
+  else if(portName==='left'){x2=tn.x+tn.w+DX_to;y2=cy_to;}
+  else if(portName==='top'){x2=cx_to;y2=tn.y+tn.h;}
+  else{x2=cx_to;y2=tn.y;} // bottom
+  const {x:x1,y:y1}=p1;
+  const mx=(x1+x2)/2, my=(y1+y2)/2;
+  let d;
+  if(portName==='right'||portName==='left') d=`M${x1} ${y1} H${mx} V${y2} H${x2}`;
+  else d=`M${x1} ${y1} V${my} H${x2} V${y2}`;
+  // mid label position: quarter of the way along path
+  const lx=(x1+x2)/2, ly=(y1+y2)/2;
+  return {d,mx:lx,my:ly};
+}
+
+/* ════════════════════════════════════════════════════
+   SVG DEFS  (style-aware arrowheads + filter)
+════════════════════════════════════════════════════ */
+function svgDefs(pal, branchClrs) {
+  const markers=branchClrs.map((c,i)=>
+    `<marker id="ah${i}" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="${c}"/></marker>`).join('');
+  const normClr=pal.edgeNorm||'#64748b';
+  return `<defs>
+    ${markers}
+    <marker id="ah-n" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="${normClr}"/></marker>
+    ${pal.shadow?`<filter id="ds" x="-8%" y="-8%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="rgba(0,0,0,.09)"/></filter>`:''}
+  </defs>`;
+}
+
+/* ════════════════════════════════════════════════════
+   EDGE RENDERER  (style + font-size aware, smart ports)
+════════════════════════════════════════════════════ */
+function svgEdge(e, nmap, pal, branchClrs, fs, portAssign) {
+  const fn=nmap[e.from], tn=nmap[e.to]; if(!fn||!tn)return'';
+  let d,mx,my;
+  if(e.isDecision){
+    const port=portAssign[`${e.from}:${e.branchIdx}`]||'bottom';
+    ({d,mx,my}=routeDecisionBranch(fn,tn,port));
+  }else{
+    ({d,mx,my}=routeNormal(fn,tn));
+  }
+  const clr=e.isDecision?branchClrs[e.branchIdx%branchClrs.length]:(pal.edgeNorm||'#64748b');
+  const mark=e.isDecision?`ah${e.branchIdx%branchClrs.length}`:'ah-n';
+  // In BW mode all solid; in others 1st branch solid, rest dashed
+  const dash=(e.isDecision&&e.branchIdx>0&&pal!==PALETTES.bw)?'stroke-dasharray="6,4"':'';
+  let out=`<path d="${d}" fill="none" stroke="${clr}" stroke-width="1.7" ${dash} marker-end="url(#${mark})" opacity=".9"/>`;
+  if(e.label){
+    const lw=Math.max(24,e.label.length*fs.edgeLabel*0.62+12);
+    const bgFill=pal===PALETTES.bw?'#ffffff':'white';
+    out+=`<rect x="${mx-lw/2}" y="${my-8}" width="${lw}" height="14" rx="3" fill="${bgFill}" stroke="${clr}" stroke-width="0.8" opacity=".95"/>`;
+    out+=`<text x="${mx}" y="${my+3}" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="${fs.edgeLabel}" font-weight="600" fill="${clr}">${esc(e.label)}</text>`;
+  }
+  return out;
+}
+
+/* ════════════════════════════════════════════════════
+   PORT ASSIGNMENT
+   For each Decision node, spread branches across
+   right → bottom → left → top (in order of branches).
+   If target is mostly to the right → prefer right port etc.
+════════════════════════════════════════════════════ */
+function assignPorts(edges, nmap) {
+  const assign={};
+  // Group edges by source decision node
+  const byNode={};
+  edges.forEach(e=>{
+    if(!e.isDecision)return;
+    (byNode[e.from]=byNode[e.from]||[]).push(e);
+  });
+  Object.entries(byNode).forEach(([fromId,eList])=>{
+    const fn=nmap[fromId]; if(!fn)return;
+    const fcx=fn.x+fn.w/2, fcy=fn.y+fn.h/2;
+    // Sort branches by angle to target so ports are assigned spatially
+    const withAngle=eList.map(e=>{
+      const tn=nmap[e.to];
+      if(!tn)return{...e,angle:0};
+      const dx=(tn.x+tn.w/2)-fcx, dy=(tn.y+tn.h/2)-fcy;
+      return{...e,angle:Math.atan2(dy,dx)};
+    }).sort((a,b)=>a.angle-b.angle);
+    // Assign ports in available order
+    const portOrder=['right','bottom','left','top'];
+    withAngle.forEach((e,i)=>{ assign[`${fromId}:${e.branchIdx}`]=portOrder[i%4]; });
+  });
+  return assign;
+}
+
+/* ════════════════════════════════════════════════════
+   FLOWCHART SVG  (full options)
+════════════════════════════════════════════════════ */
+function renderFlowSVG(rows, styleKey, fontKey) {
+  const fs=FONT_SIZES[fontKey]||FONT_SIZES.md;
+  const {nodes,edges}=flowLayout(rows,fs);
+  if(!nodes.length)return null;
+  const pal=PALETTES[styleKey]||PALETTES.color;
+  const branchClrs=BRANCH_SETS[styleKey]||BRANCH_SETS.color;
+  const nmap=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const portAssign=assignPorts(edges,nmap);
+  const pad=70;
+  const W=Math.max(...nodes.map(n=>n.x+n.w+20))+pad;
+  const H=Math.max(...nodes.map(n=>n.y+n.h))+pad;
+  let inner='';
+  edges.forEach(e=>{inner+=svgEdge(e,nmap,pal,branchClrs,fs,portAssign);});
+  nodes.forEach(n=>{inner+=`<g>${svgShape(n,pal)}${svgLabel(n,pal,fs)}</g>`;});
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${svgDefs(pal,branchClrs)}${inner}</svg>`;
+}
+
+/* ════════════════════════════════════════════════════
+   SWIMLANE SVG
+════════════════════════════════════════════════════ */
+function renderSwimSVG(rows, styleKey, fontKey) {
+  const fs=FONT_SIZES[fontKey]||FONT_SIZES.md;
+  const {nodes,edges,lanes,totalW}=swimLayout(rows,fs);
+  if(!nodes.length)return null;
+  const pal=PALETTES[styleKey]||PALETTES.color;
+  const branchClrs=BRANCH_SETS[styleKey]||BRANCH_SETS.color;
+  const nmap=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  const portAssign=assignPorts(edges,nmap);
+  const totalH=lanes.reduce((a,l)=>Math.max(a,l.y+l.h),0)+30;
+  let inner='';
+  lanes.forEach(({actor,y,h},i)=>{
+    const bg=pal.laneColors[i%pal.laneColors.length];
+    const stk=pal.laneStrokes[i%pal.laneStrokes.length];
+    inner+=`<rect x="0" y="${y}" width="${totalW}" height="${h}" fill="${bg}" stroke="${stk}" stroke-width="1"/>`;
+    inner+=`<rect x="0" y="${y}" width="${LHW}" height="${h}" fill="${stk}44" stroke="${stk}" stroke-width="1"/>`;
+    inner+=`<text transform="translate(${LHW/2},${y+h/2}) rotate(-90)" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="12" font-weight="600" fill="#334155">${esc(actor)}</text>`;
+  });
+  if(lanes.length){
+    const topY=lanes[0].y;
+    inner+=`<rect x="0" y="${topY}" width="${totalW}" height="${totalH-topY}" fill="none" stroke="${pal.laneStrokes[0]}" stroke-width="2" rx="4"/>`;
+  }
+  edges.forEach(e=>{inner+=svgEdge(e,nmap,pal,branchClrs,fs,portAssign);});
+  nodes.forEach(n=>{inner+=`<g>${svgShape(n,pal)}${svgLabel(n,pal,fs)}</g>`;});
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}">${svgDefs(pal,branchClrs)}${inner}</svg>`;
+}
+
+function buildSVG(rows,dtype,styleKey,fontKey){
+  return dtype==='swimlane'?renderSwimSVG(rows,styleKey,fontKey):renderFlowSVG(rows,styleKey,fontKey);
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: DecisionHelpModal
+════════════════════════════════════════════════════ */
+function DecisionHelpModal({onClose}){
+  return(
+    <div className="modal-bg" onClick={onClose} style={{zIndex:200}}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>📐 Decision Column — Format Guide</h3>
+        <div className="modal-scroll">
+          <p>The <strong>Decision</strong> column routes a Decision node to different steps. Each branch creates a separately coloured arrow. Branches are automatically distributed across different sides of the diamond shape to avoid clutter.</p>
+          <strong style={{fontSize:12,display:'block',marginBottom:4}}>Accepted Formats</strong>
+          <div className="code-sample">{`Approve: S5 | Reject: S6
+Approve: S5; Rework: S3; Escalate: S7
+Yes → S3 | No → S1
+If Approved → S5 | If Rejected → S6`}</div>
+          <table className="help-tbl">
+            <thead><tr><th>Branch separator</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td>Pipe |</td><td>Approve: S5 | Reject: S6</td></tr>
+              <tr><td>Semicolon ;</td><td>Approve: S5; Reject: S6</td></tr>
+              <tr><td>New line</td><td>Approve: S5{'\n'}Reject: S6</td></tr>
+            </tbody>
+          </table>
+          <table className="help-tbl">
+            <thead><tr><th>Label separator</th><th>Example</th></tr></thead>
+            <tbody>
+              <tr><td>Colon :</td><td>Approve: S5</td></tr>
+              <tr><td>Arrow →</td><td>Approve → S5</td></tr>
+            </tbody>
+          </table>
+          <p style={{marginTop:4}}>You can have <strong>2–8 branches</strong>. Each gets a unique colour and is routed from a different side of the diamond.</p>
+        </div>
+        <div className="modal-actions"><button className="btn btn-primary" onClick={onClose}>Got it</button></div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: DecisionCell
+════════════════════════════════════════════════════ */
+function DecisionCell({value,onChange,allIds,isDecision}){
+  const [showHelp,setShowHelp]=useState(false);
+  const idSet=new Set(allIds);
+  const taRef=useRef(null);
+  const branchClrs=BRANCH_SETS.color;
+
+  useEffect(()=>{
+    if(taRef.current){taRef.current.style.height='auto';taRef.current.style.height=taRef.current.scrollHeight+'px';}
+  },[value]);
+
+  if(!isDecision) return <div className="dc-disabled">— non-decision step —</div>;
+
+  const branches=parseDecision(value);
+  const hasText=value?.trim();
+  const parseErr=hasText&&branches.length===0;
+
+  return(
+    <div className="dc-wrap">
+      <div className="dc-row">
+        <textarea ref={taRef} className={`dc-ta${parseErr?' dc-err':''}`}
+          value={value} onChange={e=>onChange(e.target.value)}
+          placeholder="Approve: S5 | Reject: S6" rows={1}/>
+        <button className="dc-help" onClick={()=>setShowHelp(true)} title="Format help">?</button>
+      </div>
+      {branches.length>0&&(
+        <div className="pills">
+          {branches.map((b,i)=>{
+            const ok=idSet.has(b.targetId);
+            const clr=branchClrs[i%branchClrs.length];
+            return(
+              <span key={i} className="pill"
+                style={{background:ok?clr+'18':'#fef2f2',border:`1px solid ${ok?clr+'55':'#fca5a5'}`,color:ok?clr:'#991b1b'}}>
+                {b.label}→{b.targetId||'?'} {ok?'✓':'✗'}
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {parseErr&&<span style={{fontSize:10,color:'var(--danger)'}}>⚠ Use "Label: StepID | Label: StepID"</span>}
+      {showHelp&&<DecisionHelpModal onClose={()=>setShowHelp(false)}/>}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: TableInput
+════════════════════════════════════════════════════ */
+function TableInput({rows,setRows}){
+  const add=()=>setRows(r=>[...r,emptyRow()]);
+  const upd=(i,f,v)=>setRows(r=>r.map((row,idx)=>idx===i?{...row,[f]:v}:row));
+  const del=(i)=>setRows(r=>r.filter((_,idx)=>idx!==i));
+  const mv=(i,d)=>setRows(r=>{const a=[...r],t=i+d;if(t<0||t>=a.length)return r;[a[i],a[t]]=[a[t],a[i]];return a;});
+  const allIds=rows.map(r=>r.id.trim()).filter(Boolean);
+  const errs=validate(rows);
+  const errRows=new Set();
+  errs.forEach(e=>{const m=e.match(/Row (\d+)/);if(m)errRows.add(Number(m[1])-1);});
+
+  return(
+    <div className="tbl-outer">
+      {errs.length>0&&(
+        <div className="banner b-err">
+          <svg width="15" height="15" fill="none" viewBox="0 0 24 24" style={{flexShrink:0,marginTop:1}}>
+            <path stroke="currentColor" strokeWidth="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+          <div><strong>Validation Issues ({errs.length})</strong>
+          <ul className="b-list">{errs.slice(0,6).map((e,i)=><li key={i}>{e}</li>)}{errs.length>6&&<li>…+{errs.length-6} more</li>}</ul></div>
+        </div>
+      )}
+      {errs.length===0&&rows.length>0&&(
+        <div className="banner b-ok">
+          <svg width="15" height="15" fill="none" viewBox="0 0 24 24" style={{flexShrink:0,marginTop:1}}>
+            <path stroke="currentColor" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <strong>All {rows.length} steps valid ✓ — Ready to generate.</strong>
+        </div>
+      )}
+      <div className="tbl-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style={{width:28}}>#</th>
+              <th style={{minWidth:68}}>Step ID *</th>
+              <th style={{minWidth:104}}>Actor *</th>
+              <th style={{minWidth:132}}>Workstep Name *</th>
+              <th style={{minWidth:155}}>Description</th>
+              <th style={{minWidth:100}}>Node Type</th>
+              <th style={{minWidth:78}}>
+                <div className="th-wrap">Next Step<span className="th-i" title="Used only for non-Decision nodes">i</span></div>
+              </th>
+              <th style={{minWidth:258}}>
+                <div className="th-wrap" style={{gap:5,flexWrap:'wrap'}}>
+                  Decision Column
+                  <span className="th-tag">ROUTING</span>
+                  <span className="th-i" title="Required for Decision nodes. Format: Label: StepID | Label: StepID">?</span>
+                </div>
+              </th>
+              <th style={{width:68}}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row,i)=>(
+              <tr key={i} className={`${errRows.has(i)?'row-err':''}${row.type==='Decision'?' row-dec':''}`}>
+                <td className="row-num">{i+1}</td>
+                <td><input className={`ci${!row.id?' ci-err':''}`} value={row.id} onChange={e=>upd(i,'id',e.target.value)} placeholder="S1" style={{width:58}}/></td>
+                <td><input className={`ci${!row.actor?' ci-err':''}`} value={row.actor} onChange={e=>upd(i,'actor',e.target.value)} placeholder="Actor"/></td>
+                <td><input className={`ci${!row.name?' ci-err':''}`} value={row.name} onChange={e=>upd(i,'name',e.target.value)} placeholder="Step name"/></td>
+                <td><input className="ci" value={row.desc} onChange={e=>upd(i,'desc',e.target.value)} placeholder="Description…"/></td>
+                <td>
+                  <select className={`cs${row.type==='Decision'?' cs-dec':''}`} value={row.type} onChange={e=>upd(i,'type',e.target.value)}>
+                    {NODE_TYPES.map(t=><option key={t}>{t}</option>)}
+                  </select>
+                </td>
+                <td>
+                  <input className="ci" value={row.type==='Decision'?'':(row.next||'')}
+                    onChange={e=>upd(i,'next',e.target.value)}
+                    placeholder={row.type==='Decision'?'← Decision col':'S2'}
+                    disabled={row.type==='Decision'} style={{width:72,opacity:row.type==='Decision'?.38:1}}/>
+                </td>
+                <td>
+                  <DecisionCell value={row.decision||''} onChange={v=>upd(i,'decision',v)} allIds={allIds} isDecision={row.type==='Decision'}/>
+                </td>
+                <td>
+                  <div style={{display:'flex',gap:2,alignItems:'center',padding:'2px 0'}}>
+                    <button className="del-btn" title="Up" onClick={()=>mv(i,-1)} style={{fontSize:9}}>↑</button>
+                    <button className="del-btn" title="Down" onClick={()=>mv(i,1)} style={{fontSize:9}}>↓</button>
+                    <button className="del-btn" title="Delete" onClick={()=>del(i)}>×</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {rows.length===0&&(
+              <tr><td colSpan={9} style={{textAlign:'center',padding:'30px',color:'var(--text3)'}}>
+                No steps. Click <strong>"Add Row"</strong> or <strong>"Load Sample"</strong>.
+              </td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="tbl-footer">
+        <button className="btn btn-primary" onClick={add}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Row
+        </button>
+        <span style={{marginLeft:'auto',fontSize:11,color:'var(--text3)'}}>
+          {rows.length} step{rows.length!==1?'s':''} ·{' '}
+          <span style={{color:errs.length===0?'var(--success)':'var(--danger)',fontWeight:600}}>
+            {errs.length===0?'✓ Valid':`${errs.length} error${errs.length>1?'s':''}`}
+          </span>
+          {rows.some(r=>r.type==='Decision')&&<> · {rows.filter(r=>r.type==='Decision').length} decision nodes</>}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: Legend
+════════════════════════════════════════════════════ */
+function Legend({rows,styleKey}){
+  const pal=PALETTES[styleKey]||PALETTES.color;
+  const branchClrs=BRANCH_SETS[styleKey]||BRANCH_SETS.color;
+  const branchMap=[];
+  rows.forEach(r=>{
+    if(r.type==='Decision') parseDecision(r.decision).forEach((b,i)=>{
+      if(!branchMap.find(x=>x.label===b.label))
+        branchMap.push({label:b.label,clr:branchClrs[i%branchClrs.length]});
+    });
+  });
+  const shapes=[
+    {type:'Start',  shape:'round',   label:'Start / End'},
+    {type:'Process',shape:'rect',    label:'Process'},
+    {type:'Decision',shape:'diamond',label:'Decision'},
+  ];
+  return(
+    <div className="legend-box">
+      <div className="leg-title">Legend</div>
+      {shapes.map(it=>{
+        const col=pal[it.type];
+        return(
+          <div key={it.type} className="leg-item">
+            <svg width="26" height="16" style={{flexShrink:0}}>
+              {it.shape==='round'  &&<rect x="1" y="3" width="24" height="10" rx="5" fill={col.fill} stroke={col.stroke} strokeWidth="1.5"/>}
+              {it.shape==='rect'   &&<rect x="1" y="3" width="24" height="10" rx="2" fill={col.fill} stroke={col.stroke} strokeWidth="1.5"/>}
+              {it.shape==='diamond'&&<polygon points="13,1 25,8 13,15 1,8" fill={col.fill} stroke={col.stroke} strokeWidth="1.5"/>}
+            </svg>
+            <span style={{fontSize:11}}>{it.label}</span>
+          </div>
+        );
+      })}
+      <div className="leg-item">
+        <svg width="26" height="14" style={{flexShrink:0}}>
+          <line x1="1" y1="7" x2="19" y2="7" stroke={pal.edgeNorm} strokeWidth="1.5"/>
+          <polygon points="17,4 25,7 17,10" fill={pal.edgeNorm}/>
+        </svg>
+        <span style={{fontSize:11}}>Normal flow</span>
+      </div>
+      {branchMap.length>0&&(
+        <>
+          <div className="leg-sep"/>
+          <div style={{fontSize:10,fontWeight:700,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.4,marginBottom:5}}>Decision Branches</div>
+          {branchMap.slice(0,8).map((b,i)=>(
+            <div key={i} className="leg-item">
+              <svg width="26" height="14" style={{flexShrink:0}}>
+                <line x1="1" y1="7" x2="19" y2="7" stroke={b.clr} strokeWidth="1.5" strokeDasharray={i>0?'5,3':'none'}/>
+                <polygon points="17,4 25,7 17,10" fill={b.clr}/>
+              </svg>
+              <span style={{fontSize:10,color:b.clr,fontWeight:600}}>{b.label}</span>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: DiagramRenderer
+════════════════════════════════════════════════════ */
+function DiagramRenderer({rows,diagramType,generated,styleKey,fontKey}){
+  const moverRef=useRef(null);
+  const wrapRef=useRef(null);
+  const [t,setT]=useState({x:20,y:20,scale:1});
+  const drag=useRef(null);
+
+  // Recompute SVG whenever params change
+  const svgStr=useMemo(()=>generated?buildSVG(rows,diagramType,styleKey,fontKey):null,
+    [rows,diagramType,generated,styleKey,fontKey]);
+
+  const onMD=e=>{if(e.button!==0)return;drag.current={sx:e.clientX-t.x,sy:e.clientY-t.y};};
+  const onMM=e=>{if(!drag.current)return;setT(p=>({...p,x:e.clientX-drag.current.sx,y:e.clientY-drag.current.sy}));};
+  const onMU=()=>{drag.current=null;};
+
+  useEffect(()=>{
+    const el=wrapRef.current;if(!el)return;
+    const onW=e=>{e.preventDefault();const d=e.deltaY>0?.9:1.1;setT(p=>({...p,scale:Math.max(.15,Math.min(4,p.scale*d))}));};
+    el.addEventListener('wheel',onW,{passive:false});
+    return()=>el.removeEventListener('wheel',onW);
+  },[]);
+
+  const fit=()=>setT({x:20,y:20,scale:1});
+  const zIn=()=>setT(p=>({...p,scale:Math.min(4,p.scale*1.2)}));
+  const zOut=()=>setT(p=>({...p,scale:Math.max(.15,p.scale/1.2)}));
+
+  const bgClass=styleKey==='bw'?'bw-bg':styleKey==='minimal'?'minimal-bg':'';
+
+  return(
+    <div className="diag-panel">
+      <div className={`canvas-wrap ${bgClass}`} ref={wrapRef}
+        onMouseDown={onMD} onMouseMove={onMM} onMouseUp={onMU} onMouseLeave={onMU}>
+        {!generated&&(
+          <div className="empty-st">
+            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+              <path d="M14 17.5h7M17.5 14v7" strokeLinecap="round"/>
+            </svg>
+            <p>No diagram generated yet</p>
+            <span>Fill in the Input Table and click "Generate Diagram"</span>
+          </div>
+        )}
+        {svgStr&&(
+          <div ref={moverRef} className="diag-mover"
+            style={{transform:`translate(${t.x}px,${t.y}px) scale(${t.scale})`}}
+            dangerouslySetInnerHTML={{__html:svgStr}}/>
+        )}
+        {generated&&(
+          <>
+            <Legend rows={rows} styleKey={styleKey}/>
+            <div className="ctrl-panel">
+              <button className="ctrl-btn" title="Zoom In" onClick={zIn}>+</button>
+              <button className="ctrl-btn" title="Zoom Out" onClick={zOut}>−</button>
+              <button className="ctrl-btn" title="Reset view" onClick={fit} style={{fontSize:11}}>⊡</button>
+            </div>
+            <div className="zoom-info">{Math.round(t.scale*100)}%</div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: Toolbar
+════════════════════════════════════════════════════ */
+function Toolbar({rows,setRows,activeTab,diagramType,setDtype,styleKey,setStyleKey,fontKey,setFontKey,generated,onGenerate,onReset,onExportPNG,onExportSVG,onShowJSON,onLoadJSON,onImportCSV}){
+  const isValid=validate(rows).length===0&&rows.length>0;
+  const styleActiveClass={'color':'active','bw':'active-bw','minimal':'active-minimal'};
+
+  if(activeTab==='table') return(
+    <div className="toolbar">
+      <span className="tb-label">Workflow</span>
+      <div className="tb-sep"/>
+      <button className="btn btn-ghost" onClick={()=>{if(window.confirm('Load 9-step sample? Replaces current data.'))setRows(SAMPLE.map(r=>({...r})));}} title="Load sample">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Load Sample
+      </button>
+      <button className="btn btn-ghost" onClick={onImportCSV}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        CSV
+      </button>
+      <button className="btn btn-ghost" onClick={onLoadJSON}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        JSON
+      </button>
+      <button className="btn btn-ghost" onClick={onShowJSON} disabled={!rows.length}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Save
+      </button>
+      <div className="tb-sep"/>
+      <button className="btn btn-danger" onClick={onReset} disabled={!rows.length}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+        Reset
+      </button>
+      <div className="tb-space"/>
+      <button className="btn btn-primary" onClick={onGenerate} disabled={!isValid} title={!isValid?'Fix validation errors first':''}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Generate Diagram
+      </button>
+    </div>
+  );
+
+  return(
+    <div className="toolbar">
+      {/* Diagram type */}
+      <span className="tb-label">Type</span>
+      <div className="tog">
+        <button className={`tog-btn${diagramType==='flowchart'?' active':''}`} onClick={()=>setDtype('flowchart')}>Flowchart</button>
+        <button className={`tog-btn${diagramType==='swimlane'?' active':''}`} onClick={()=>setDtype('swimlane')}>Swimlane</button>
+      </div>
+      <div className="tb-sep"/>
+      {/* Style */}
+      <span className="tb-label">Style</span>
+      <div className="tog">
+        {[['color','🎨 Color'],['bw','⬛ B&W'],['minimal','✦ Minimal']].map(([k,lbl])=>(
+          <button key={k} className={`tog-btn${styleKey===k?' '+styleActiveClass[k]:''}`} onClick={()=>setStyleKey(k)}>{lbl}</button>
+        ))}
+      </div>
+      <div className="tb-sep"/>
+      {/* Font size */}
+      <span className="tb-label">Font</span>
+      <div className="tog">
+        {[['sm','S'],['md','M'],['lg','L'],['xl','XL']].map(([k,lbl])=>(
+          <button key={k} className={`tog-btn${fontKey===k?' active':''}`} onClick={()=>setFontKey(k)} title={`Font size: ${k}`}>{lbl}</button>
+        ))}
+      </div>
+      <div className="tb-sep"/>
+      <button className="btn btn-ghost" onClick={onExportSVG} disabled={!generated}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        SVG
+      </button>
+      <button className="btn btn-ghost" onClick={onExportPNG} disabled={!generated}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        PNG
+      </button>
+      <div className="tb-sep"/>
+      <button className="btn btn-primary" onClick={onGenerate} disabled={!isValid}>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Re-generate
+      </button>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: JSONModal
+════════════════════════════════════════════════════ */
+function JSONModal({rows,onClose,onLoad}){
+  const [text,setText]=useState(JSON.stringify(rows,null,2));
+  const [err,setErr]=useState('');
+  const download=()=>{
+    const b=new Blob([text],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='workflow.json';a.click();
+  };
+  const load=()=>{
+    try{
+      const p=JSON.parse(text);
+      if(!Array.isArray(p)){setErr('Must be a JSON array.');return;}
+      const m=p.map(r=>({...r,decision:r.decision||(r.alt&&r.type==='Decision'?`Yes: ${r.next} | No: ${r.alt}`:'')}));
+      onLoad(m);onClose();
+    }catch(e){setErr('Invalid JSON — '+e.message);}
+  };
+  return(
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>💾 Save / Load Workflow JSON</h3>
+        <div className="modal-scroll">
+          <p>Fields: <code style={{fontFamily:'var(--mono)',fontSize:11,background:'var(--surface3)',padding:'1px 4px',borderRadius:3}}>id, actor, name, desc, type, next, decision</code>. Old <code style={{fontFamily:'var(--mono)',fontSize:11,background:'var(--surface3)',padding:'1px 4px',borderRadius:3}}>alt</code> fields auto-migrate.</p>
+          <textarea className="json-ta" value={text} onChange={e=>setText(e.target.value)} spellCheck={false}/>
+          {err&&<p style={{color:'var(--danger)',fontSize:12,marginTop:4}}>{err}</p>}
+        </div>
+        <div className="modal-actions">
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn btn-ghost" onClick={download}>⬇ Download</button>
+          <button className="btn btn-primary" onClick={load}>Load</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   COMPONENT: Toast
+════════════════════════════════════════════════════ */
+function Toast({msg,onDone}){
+  useEffect(()=>{const t=setTimeout(onDone,2800);return()=>clearTimeout(t);},[]);
+  return <div className="toast">{msg}</div>;
+}
+
+/* ════════════════════════════════════════════════════
+   APP ROOT
+════════════════════════════════════════════════════ */
+function App(){
+  const [rows,      setRows]     = useState(SAMPLE.map(r=>({...r})));
+  const [tab,       setTab]      = useState('table');
+  const [dtype,     setDtype]    = useState('flowchart');
+  const [generated, setGen]      = useState(false);
+  const [showJSON,  setShowJSON] = useState(false);
+  const [toast,     setToast]    = useState('');
+  const [processName,setProcessName]=useState('Customer Service Approval');
+
+  // New: style and font-size controls
+  const [styleKey,  setStyleKey] = useState('color');   // 'color' | 'bw' | 'minimal'
+  const [fontKey,   setFontKey]  = useState('md');       // 'sm' | 'md' | 'lg' | 'xl'
+
+  const toast_=msg=>setToast(msg);
+
+  // Safe filename from process name
+  const safeFilename=useMemo(()=>{
+    const n=processName.trim()||'workflow';
+    return n.replace(/[^a-zA-Z0-9_\- ]/g,'').replace(/\s+/g,'_').slice(0,60);
+  },[processName]);
+
+  const gen=()=>{
+    const e=validate(rows);
+    if(e.length){toast_(`⚠ Fix ${e.length} error${e.length>1?'s':''} first.`);return;}
+    setGen(true);setTab('diagram');
+    toast_('✓ Diagram generated!');
+  };
+
+  const reset=()=>{
+    if(window.confirm('Clear all workflow steps?')){setRows([]);setGen(false);toast_('Workflow cleared.');}
+  };
+
+  const exportSVG=()=>{
+    const s=buildSVG(rows,dtype,styleKey,fontKey);
+    if(!s){toast_('Nothing to export. Generate first.');return;}
+    const b=new Blob([s],{type:'image/svg+xml'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download=`${safeFilename}-${dtype}-${styleKey}.svg`;a.click();
+    toast_('✓ SVG exported!');
+  };
+
+  const exportPNG=()=>{
+    const s=buildSVG(rows,dtype,styleKey,fontKey);
+    if(!s){toast_('Nothing to export.');return;}
+    const parser=new DOMParser();
+    const doc=parser.parseFromString(s,'image/svg+xml');
+    const svgEl=doc.documentElement;
+    const w=parseFloat(svgEl.getAttribute('width')||800);
+    const h=parseFloat(svgEl.getAttribute('height')||600);
+    const scale=2;
+    const canvas=document.createElement('canvas');
+    canvas.width=w*scale;canvas.height=h*scale;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=styleKey==='bw'?'#ffffff':'#ffffff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    const img=new Image();
+    const blob=new Blob([s],{type:'image/svg+xml'});
+    const url=URL.createObjectURL(blob);
+    img.onload=()=>{
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      URL.revokeObjectURL(url);
+      const a=document.createElement('a');
+      a.href=canvas.toDataURL('image/png');
+      a.download=`${safeFilename}-${dtype}-${styleKey}@2x.png`;
+      a.click();
+      toast_('✓ PNG exported at 2× resolution!');
+    };
+    img.src=url;
+  };
+
+  const importCSV=()=>{
+    const inp=document.getElementById('csvFile');inp.value='';
+    inp.onchange=e=>{
+      const file=e.target.files[0];if(!file)return;
+      const reader=new FileReader();
+      reader.onload=evt=>{
+        const lines=evt.target.result.split('\n').filter(Boolean);
+        if(lines.length<2){toast_('CSV needs header+data rows.');return;}
+        const hdrs=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z_]/g,''));
+        const parsed=lines.slice(1).map(line=>{
+          const cols=line.split(','),o={};
+          hdrs.forEach((h,j)=>o[h]=(cols[j]||'').trim().replace(/^"|"$/g,''));
+          return{id:o.step_id||o.id||'',actor:o.actor||o.swimlane||'',name:o.workstep_name||o.name||'',
+            desc:o.description||o.desc||'',type:o.node_type||o.type||o.flag||'Process',
+            next:o.next_step||o.next||'',decision:o.decision||''};
+        });
+        setRows(parsed);setGen(false);toast_(`✓ Imported ${parsed.length} rows.`);
+      };
+      reader.readAsText(file);
+    };
+    inp.click();
+  };
+
+  const loadJSONFile=()=>{
+    const inp=document.getElementById('jsonFile');inp.value='';
+    inp.onchange=e=>{
+      const file=e.target.files[0];if(!file)return;
+      const reader=new FileReader();
+      reader.onload=evt=>{
+        try{
+          const p=JSON.parse(evt.target.result);
+          if(!Array.isArray(p)){toast_('JSON must be an array.');return;}
+          const m=p.map(r=>({...r,decision:r.decision||(r.alt&&r.type==='Decision'?`Yes: ${r.next} | No: ${r.alt}`:'')}));
+          setRows(m);setGen(false);toast_(`✓ Loaded ${p.length} rows.`);
+        }catch(e){toast_('Invalid JSON file.');}
+      };
+      reader.readAsText(file);
+    };
+    inp.click();
+  };
+
+  return(
+    <>
+      {/* ── Header ── */}
+      <div className="hdr">
+        <div className="hdr-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div className="hdr-logo">Workflow Diagram Builder</div>
+        <div className="hdr-sep"/>
+        {/* Process Name Field */}
+        <div className="hdr-process-wrap">
+          <span className="hdr-process-label">Process:</span>
+          <input
+            className="hdr-process-input"
+            value={processName}
+            onChange={e=>setProcessName(e.target.value)}
+            placeholder="Enter process name…"
+            title="Used as the filename when exporting"
+          />
+        </div>
+        <div className="hdr-sep"/>
+        <span className="hdr-pill">v3.0 · Smart Routing</span>
+      </div>
+
+      {/* ── Tabs ── */}
+      <div className="tabs-bar">
+        <button className={`tab-btn${tab==='table'?' active':''}`} onClick={()=>setTab('table')}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2v-4M9 21H5a2 2 0 01-2-2v-4m0 0h18"/>
+          </svg>
+          Input Table
+          <span className="tab-badge">{rows.length}</span>
+        </button>
+        <button className={`tab-btn${tab==='diagram'?' active':''}`} onClick={()=>setTab('diagram')}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          Diagram View
+          {generated&&<span className="tab-badge tab-badge-green">LIVE</span>}
+        </button>
+      </div>
+
+      {/* ── Toolbar ── */}
+      <Toolbar
+        rows={rows} setRows={setRows}
+        activeTab={tab}
+        diagramType={dtype} setDtype={setDtype}
+        styleKey={styleKey} setStyleKey={setStyleKey}
+        fontKey={fontKey}   setFontKey={setFontKey}
+        generated={generated}
+        onGenerate={gen} onReset={reset}
+        onExportPNG={exportPNG} onExportSVG={exportSVG}
+        onShowJSON={()=>setShowJSON(true)}
+        onLoadJSON={loadJSONFile}
+        onImportCSV={importCSV}
+      />
+
+      {/* ── Content ── */}
+      <div className="content">
+        <div className={`tab-panel${tab==='table'?' active':''}`}>
+          <TableInput rows={rows} setRows={setRows}/>
+        </div>
+        <div className={`tab-panel${tab==='diagram'?' active':''}`} style={{display:tab==='diagram'?'flex':'none'}}>
+          <DiagramRenderer rows={rows} diagramType={dtype} generated={generated} styleKey={styleKey} fontKey={fontKey}/>
+        </div>
+      </div>
+
+      {showJSON&&<JSONModal rows={rows} onClose={()=>setShowJSON(false)} onLoad={r=>{setRows(r);setGen(false);}}/>}
+      {toast&&<Toast msg={toast} onDone={()=>setToast('')}/>}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
